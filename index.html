@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FM Synth Instant Attack</title>
+  <script src="https://cdn.jsdelivr.net/npm/tone@next/build/Tone.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; background: #f0f0f0; color: #333; }
+    .controls { margin-bottom: 20px; }
+    button { margin-right: 10px; padding: 10px 20px; font-size: 16px; }
+    .slider-group { margin: 10px 0; }
+    label { display: block; margin-bottom: 5px; }
+    input[type=range] { width: 300px; }
+  </style>
+</head>
+<body>
+<h1>FM Synth Instant Attack/Release</h1>
+
+<div class="controls">
+  <button id="startBtn">Start</button>
+  <button id="stopBtn">Stop</button>
+</div>
+
+<div class="controls">
+  <label>Select Note:</label>
+  <select id="noteSelect">
+    <option value="C1" selected>C1</option>
+    <option value="C2">C2</option>
+    <option value="C3">C3</option>
+    <option value="C4">C4</option>
+    <option value="C5">C5</option>
+  </select>
+</div>
+
+<div class="slider-group">
+  <label for="harmonicity">Harmonicity: <span id="harmonicityVal">2</span></label>
+  <input type="range" id="harmonicity" min="1" max="10" step="1" value="2">
+</div>
+
+<div class="slider-group">
+  <label for="modIndex">Modulation Index: <span id="modIndexVal">10</span></label>
+  <input type="range" id="modIndex" min="0" max="50" step="1" value="10">
+</div>
+
+<div class="slider-group">
+  <label for="volume">Master Volume: <span id="volumeVal">0</span> dB</label>
+  <input type="range" id="volume" min="-60" max="0" step="1" value="0">
+</div>
+
+<script>
+const master = new Tone.Volume(0).toDestination();
+const gainNode = new Tone.Gain(0).connect(master);
+
+// Start note is now C1
+let currentNote = "C1";
+let started = false;
+
+const fmSynth = new Tone.FMSynth({
+  harmonicity: 2,
+  modulationIndex: 10,
+  oscillator: { type: "sine" },
+  envelope: { attack: 0, decay: 0, sustain: 1, release: 0 }
+}).connect(gainNode);
+
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+
+startBtn.addEventListener("click", async () => {
+  if (!started) {
+    await Tone.start();          // unlock audio context
+    fmSynth.triggerAttack(currentNote); // start note immediately
+    started = true;
+  }
+  gainNode.gain.value = 1;       // instant full amplitude
+});
+
+stopBtn.addEventListener("click", () => {
+  gainNode.gain.value = 0;       // instant silence
+});
+
+// Note selector
+document.getElementById("noteSelect").addEventListener("change", e => {
+  currentNote = e.target.value;
+  if (started) {
+    fmSynth.triggerAttack(currentNote); // switch note instantly
+  }
+});
+
+// Harmonicity slider (integers only)
+const harmonicity = document.getElementById("harmonicity");
+const harmonicityVal = document.getElementById("harmonicityVal");
+harmonicity.addEventListener("input", e => {
+  const intVal = parseInt(e.target.value);
+  fmSynth.harmonicity.value = intVal;
+  harmonicityVal.textContent = intVal;
+});
+
+// Modulation Index slider
+const modIndex = document.getElementById("modIndex");
+const modIndexVal = document.getElementById("modIndexVal");
+modIndex.addEventListener("input", e => {
+  fmSynth.modulationIndex.value = parseFloat(e.target.value);
+  modIndexVal.textContent = e.target.value;
+});
+
+// Master volume slider
+const volume = document.getElementById("volume");
+const volumeVal = document.getElementById("volumeVal");
+volume.addEventListener("input", e => {
+  master.volume.value = parseFloat(e.target.value);
+  volumeVal.textContent = e.target.value;
+});
+</script>
+</body>
+</html>
